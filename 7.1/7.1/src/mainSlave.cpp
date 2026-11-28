@@ -14,8 +14,8 @@
 #include "i2cSlaveLink.h"
 #include "i2cProtocol.h"
 
-// Pinii 2 si 3 exista pe Uno si pe Mega, deci montajul senzorului este acelasi
-// pe ambele placi. A4/A5 (SDA/SCL pe Uno) raman libere pentru magistrala.
+// Pinii 2 si 3 exista pe toate variantele de Mega, deci montajul senzorului este
+// acelasi pe ambele placi. 20/21 (SDA/SCL pe Mega) raman libere pentru magistrala.
 constexpr uint8_t SENSOR_TRIGGER_PIN = 2;
 constexpr uint8_t SENSOR_ECHO_PIN = 3;
 
@@ -127,7 +127,7 @@ static bool prepareSharedBuffer()
 }
 
 // Varianta uartStdioInit() (nu cea cu coada si task propriu) pentru ca pe
-// ATmega328P nu incape: taskul UART si cele doua cozi ale lui cer ~280 de
+// ATmega2560 nu incape: taskul UART si cele doua cozi ale lui cer ~280 de
 // octeti, iar Wire in mod sclav isi ia deja tampoanele proprii. Daca RAM-ul se
 // termina, LED-ul de pe D13 clipeste rapid (vApplicationMallocFailedHook).
 //

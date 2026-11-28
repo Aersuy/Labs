@@ -95,7 +95,7 @@ static void reportUpdate(const MasterUpdate *update)
     reportDistance(&update->report);
 }
 
-// Deține legatura I2C si afisarea. Pe ATmega328P cele doua taskuri separate cu
+// Deține legatura I2C si afisarea. Pe ATmega2560 cele doua taskuri separate cu
 // cutie postala costau ~350 de octeti de heap (stiva, TCB si coada) pe care
 // placa nu ii are, iar decuplarea nu era necesara: xTaskDelayUntil are termen
 // absolut, deci cele ~50 ms de scriere pe UART nu deplaseaza perioada.
@@ -176,7 +176,7 @@ void vApplicationStackOverflowHook(TaskHandle_t, char *pcTaskName)
 }
 
 // Varianta uartStdioInit() (nu cea cu coada si task propriu), ca pe sclav:
-// masterul ruleaza si el pe un ATmega328P, iar taskul UART cu cele doua cozi ale
+// masterul ruleaza si el pe un ATmega2560, iar taskul UART cu cele doua cozi ale
 // lui ar cere ~280 de octeti pe care heap-ul nu ii mai are.
 void setup()
 {
