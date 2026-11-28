@@ -136,7 +136,32 @@ static void printMasterWelcome()
              SLAVE_I2C_ADDRESS, CMD_READ_DISTANCES);
     printf_P(PSTR("Cadru      : HEAD LENGTH PAYLOAD CHECKSUM, %u octeti\n"),
              DISTANCE_FRAME_LEN);
-    printf_P(PSTR("Magistrala : SDA 20, SCL 21 pe Mega (A4/A5 pe Uno), pull-up 4.7k\n"));
+    printf_P(PSTR("Magistrala : SDA A4, SCL A5 pe Uno (20/21 pe Mega), pull-up 4.7k\n"));
+}
+
+// Spatiul nefolosit dintre varful heap-ului si stiva curenta. Are inteles numai
+// inainte de vTaskStartScheduler(): dupa pornirea planificatorului stiva taskului
+// activ este ea insasi in heap, deci diferenta nu mai masoara nimic.
+static uint16_t freeRamBytes()
+{
+    extern char *__brkval;
+    extern char __heap_start;
+
+    const char *heapTop = (__brkval == NULL) ? &__heap_start : __brkval;
+    return (uint16_t)SP - (uint16_t)heapTop;
+}
+
+// Idle-ul si daemonul de timere se aloca in vTaskStartScheduler(), deci dupa
+// masuratoare: 194 + 94 octeti de stiva, doua TCB-uri de 50 si coada de timere
+// de 83 (fiecare bloc are si cei 2 octeti de antet ai lui malloc). Sub atat,
+// pornirea cade in vApplicationMallocFailedHook - D13 clipeste rapid si pe UART
+// nu mai apare nimic - de aceea marja se raporteaza, nu se presupune.
+constexpr uint16_t KERNEL_STARTUP_BYTES = 471;
+
+static void reportRamMargin()
+{
+    printf_P(PSTR("RAM liber  : %u octeti, nucleul mai cere ~%u\n"),
+             freeRamBytes(), KERNEL_STARTUP_BYTES);
 }
 
 static bool prepareMailbox()
@@ -148,9 +173,9 @@ static bool prepareMailbox()
     return false;
 }
 
-// Se foloseste aceeasi varianta uartStdioInit() ca pe sclav, desi Mega are RAM
-// de ajuns pentru rtosUartStdioInit(): asa cele doua programe au acelasi drum
-// de ieșire si rolurile se pot inversa intre placi fara alte modificari.
+// Varianta uartStdioInit() (nu cea cu coada si task propriu), ca pe sclav:
+// masterul ruleaza si el pe un ATmega328P, iar taskul UART cu cele doua cozi ale
+// lui ar cere ~280 de octeti pe care heap-ul nu ii mai are.
 //
 // Interogarea are prioritatea mai mare: afisarea scrie sincron pe UART si nu
 // are voie sa intarzie perioada magistralei.
@@ -164,6 +189,7 @@ void setup()
 
     xTaskCreate(reportTask, "REPORT", REPORT_STACK, NULL, tskIDLE_PRIORITY + 1, NULL);
     xTaskCreate(queryTask, "QUERY", QUERY_STACK, NULL, tskIDLE_PRIORITY + 2, NULL);
+    reportRamMargin();
 
     vTaskStartScheduler();
 }
